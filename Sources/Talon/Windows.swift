@@ -14,7 +14,7 @@ enum Windows {
         let window = ref as! AXUIElement
 
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
-        guard let visible = screen?.visibleFrame, let primary = NSScreen.screens.first else { return }
+        guard let visible = screen?.visibleFrame else { return }
         var frame = visible
         switch snap {
         case .left: frame.size.width = visible.width / 2

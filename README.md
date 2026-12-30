@@ -69,6 +69,24 @@ SIGN_IDENTITY="Apple Development: you@example.com (ABCDE12345)" scripts/build-ap
 
 The Notes and New Claude actions ask once for permission to control Notes and Terminal.
 
+## Claude Code sessions
+
+Off until you switch it on under Settings → Features. Then:
+
+| You | Talon |
+|---|---|
+| Rest a finger on the pad while a session works | One thud when it finishes, two firm taps when it needs you |
+| Hold the key | A list of your sessions: needs you, done, working, with the project and how long ago |
+| Hold the key while a session waits on a permission prompt | Shows the tool and the whole command. Press firmly in the middle of the pad for most of a second to allow that one request |
+
+There is no deny gesture: deny in the terminal, where the prompt still shows. A command too
+long to show in full can only be answered in the terminal.
+
+Switching it on adds five hooks to `~/.claude/settings.json` (a copy of the file as it was is
+kept beside it as `settings.json.talon-backup`, and the file's keys come out in alphabetical
+order). Switching it off removes them. The hooks do nothing unless Talon is running, and they
+store only each session's id, folder and last event, never your prompts.
+
 ## What Talon can and cannot do
 
 Talon asks for **Accessibility**, which is a big permission, so here is exactly what it is for.
