@@ -46,6 +46,27 @@ SIGN_IDENTITY="Apple Development: you@example.com (ABCDE12345)" scripts/build-ap
 
 The Notes and New Claude actions ask once for permission to control Notes and Terminal.
 
+## What Talon can and cannot do
+
+Talon asks for **Accessibility**, which is a big permission, so here is exactly what it is for.
+
+| Talon does | Why it needs Accessibility |
+|---|---|
+| Notices when you hold the trigger key | To know when the edges are live |
+| Holds the pointer still during a gesture | So a slide does not click or scroll what is under it |
+| Presses a few keys for you (screenshot, switch desktop, paste) | Those actions have no other way in |
+| Moves the front window | For the window gestures |
+
+| Talon never does | How you can check |
+|---|---|
+| Talk to any other computer. It has no networking code | `swift test` fails if any is ever added (`NoNetworkTests`) |
+| Record what you type. It looks only for the trigger key | `KeyMonitor.swift` is 90 lines; the log holds setup and gesture names |
+| Give anyone else access to your Mac | The permission is for this app, on this Mac, for your user. Nobody is on the other end |
+| Run commands you did not write | Shell actions come only from your own `~/.config/talon/actions.json` |
+
+You build your own copy from this source, so you are not trusting a download. To take the
+permission back, switch Talon off under System Settings → Privacy & Security → Accessibility.
+
 ## If nothing happens
 
 Open the hand menu. The top three lines say what Talon can see:
