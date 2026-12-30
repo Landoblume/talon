@@ -150,6 +150,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func route(_ points: [TouchPoint]) {
         let features = FeatureRegistry.active
         if keys.armed, let exclusive = features.first(where: { $0.isExclusive }) {
+            // The feature has its own picture on screen; the edge map would only sit behind it.
+            showHUD?.cancel()
+            hud.hide()
             setOwner(exclusive.touches(points) ? exclusive : nil)
             return
         }
