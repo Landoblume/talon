@@ -7,7 +7,7 @@ import TalonCore
 final class ShortcutsFeature: PadFeature {
     let id = "keys"
     let title = "Shortcut cheat sheet"
-    let blurb = "Pick Shortcuts on the top strip to see the handy macOS shortcuts. Slide left or right for more pages. "
+    let blurb = "Pick Shortcuts on the top strip to see the handy macOS shortcuts. Slide left for the next page. "
         + "Let go of the key to put it away."
     let actions = [PadAction(id: "keys.show", label: "Shortcuts", symbol: "keyboard")]
 
@@ -88,7 +88,7 @@ private struct ShortcutsView: View {
                 .frame(height: 32)
             }
             Spacer(minLength: 0)
-            Text("Slide left or right for more  ·  \(model.page + 1) of \(pages.count)")
+            Text("Slide left for the next page  ·  \(model.page + 1) of \(pages.count)")
                 .font(.system(size: 11, weight: .medium))
                 .opacity(0.5)
         }

@@ -108,6 +108,22 @@ enum Keys {
     }
 }
 
+/// Asks the Dock to do what its own hot keys do. A private call; the Mission Control app's
+/// command-line arguments stopped doing anything on recent macOS.
+enum Dock {
+    private typealias Send = @convention(c) (CFString, Int32) -> Void
+    private static let send: Send? = {
+        guard let handle = dlopen("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices", RTLD_LAZY),
+              let symbol = dlsym(handle, "CoreDockSendNotification") else { return nil }
+        return unsafeBitCast(symbol, to: Send.self)
+    }()
+
+    /// "com.apple.showdesktop.awake" shows the desktop, "com.apple.expose.awake" opens Mission Control.
+    static func send(_ name: String) {
+        send?(name as CFString, 0)
+    }
+}
+
 enum Shell {
     @discardableResult
     static func run(_ launchPath: String, _ arguments: [String]) -> Process? {

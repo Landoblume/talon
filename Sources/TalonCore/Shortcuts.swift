@@ -153,8 +153,8 @@ public struct PageSlide {
             startPage = page
             return false
         }
-        // Sliding right goes on to the next page, like turning one.
-        let moved = Int(((touch.x - startX) / Self.step).rounded(.towardZero))
+        // Sliding left brings the next page in from the right, the way scrolling does.
+        let moved = Int(((startX - touch.x) / Self.step).rounded(.towardZero))
         let next = min(count - 1, max(0, startPage + moved))
         guard next != page else { return false }
         page = next

@@ -20,7 +20,7 @@ off the strip before lifting to cancel.
 | Put **two fingers** down as opposite corners, then lift | The front window takes exactly that rectangle of the screen, previewed as you move |
 | Pick **Sign** on the strip, write on the pad, let go of the key | Your signature, with thicker lines where you pressed harder, is pasted where you were typing |
 | Pick **Clipboard**, slide down, lift | An earlier copy is pasted. Kept in memory only; password managers are skipped |
-| Pick **Shortcuts**, slide sideways for more pages | A cheat sheet of macOS shortcuts, opening on the page for the app you are in |
+| Pick **Shortcuts**, slide left for the next page | A cheat sheet of macOS shortcuts, opening on the page for the app you are in |
 | Pick **Scale**, rest a finger, set something on the pad | Its weight in grams. A party trick: roughly right, not to be trusted |
 
 Each one has a switch under Settings → Features. Scale is not on the strip until you give it a
@@ -38,6 +38,37 @@ Also in Settings:
 The default key is **right Command**. Change it in Settings (the hand in the menu bar) to left
 Command, either Option, Control, or Fn. Pressing any other key while holding it means a normal
 shortcut, so ⌘C and friends are untouched.
+
+## Every strip action
+
+Any of these can go in any slot (Settings → Top strip). Slide to it and lift to run it.
+
+| Action | What happens when you lift |
+|---|---|
+| Notes | Notes opens with a new, empty note |
+| Screenshot | The crosshair appears, as if you pressed ⇧⌘4. Drag an area; the picture is saved the way your Mac normally saves screenshots |
+| Shot → Path | Drag an area. The picture is saved in `~/Pictures/Talon/`, and the **file's path** (text like `/Users/you/Pictures/Talon/shot-20270105-101500.png`) is copied, not the picture. Paste that into a Claude Code prompt and Claude can open the file. Press Esc to cancel; nothing is saved or copied |
+| Clipboard | A list of your last 12 text copies. Touch the pad again, slide down to an older one, lift to paste it |
+| Sign | The pad becomes paper. Write with a finger, let go of the key, and the drawing is pasted where you were typing |
+| Shortcuts | The cheat sheet. Slide left for the next page, let go of the key to close |
+| Scale | Rest one finger, wait for 0 g, set something small on the pad. A party trick |
+| Show Desktop | Windows slide away to show the desktop. Run it again to bring them back |
+| Mission Control | Every open window, spread out |
+| Desktop ← and Desktop → | Move one desktop (Space) over |
+| Window Left, Right, Full | The front window takes the left half, the right half, or the whole screen |
+| Play/Pause | The same as the ⏯ key |
+| Mute | Speakers off and on |
+| Mic Mute | Microphone off and on, for the whole Mac. An app in a call may still show you as unmuted |
+| Dark Mode | Switches between light and dark |
+| Keep Awake | The display stays on until you run it again or quit Talon |
+| Lock | Locks the screen |
+| New Claude | A new Terminal window running `claude` |
+| Interrupt | Presses Esc, which stops Claude Code mid-answer |
+| Switch Mode | Presses ⇧Tab, which cycles Claude Code's mode |
+| Accept | Presses Return |
+
+The first time you use Screenshot or Shot → Path, macOS may ask to let Talon record the screen.
+Notes, Dark Mode and New Claude ask once for permission to control those apps.
 
 ## Install it
 

@@ -82,9 +82,9 @@ enum ActionCatalog {
         case "screenshot":
             Keys.press(21, [.maskCommand, .maskShift]) // ⇧⌘4
         case "showDesktop":
-            Shell.run("/System/Applications/Mission Control.app/Contents/MacOS/Mission Control", ["1"])
+            Dock.send("com.apple.showdesktop.awake")
         case "missionControl":
-            Shell.run("/System/Applications/Mission Control.app/Contents/MacOS/Mission Control", [])
+            Dock.send("com.apple.expose.awake")
         case "playPause":
             Keys.media(.playPause)
         case "mute":

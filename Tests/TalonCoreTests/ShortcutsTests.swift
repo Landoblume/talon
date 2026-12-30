@@ -25,23 +25,23 @@ final class ShortcutsTests: XCTestCase {
     func testSlidingFlipsPagesAndStopsAtTheEnds() {
         var slide = PageSlide(count: 3, page: 1)
         XCTAssertFalse(slide.frame(touch(0.5)))
-        XCTAssertFalse(slide.frame(touch(0.6))) // not a full step yet
-        XCTAssertTrue(slide.frame(touch(0.67)))
+        XCTAssertFalse(slide.frame(touch(0.4))) // not a full step yet
+        XCTAssertTrue(slide.frame(touch(0.33))) // sliding left goes to the next page
         XCTAssertEqual(slide.page, 2)
-        XCTAssertFalse(slide.frame(touch(0.95))) // already on the last page
-        XCTAssertTrue(slide.frame(touch(0.1)))
+        XCTAssertFalse(slide.frame(touch(0.05))) // already on the last page
+        XCTAssertTrue(slide.frame(touch(0.9)))
         XCTAssertEqual(slide.page, 0)
     }
 
     func testANewTouchCountsFromThePageShowing() {
         var slide = PageSlide(count: 5, page: 0)
-        _ = slide.frame(touch(0.2))
         _ = slide.frame(touch(0.4))
+        _ = slide.frame(touch(0.2))
         XCTAssertEqual(slide.page, 1)
         _ = slide.frame([])
-        _ = slide.frame(touch(0.2, id: 2))
-        XCTAssertEqual(slide.page, 1)
         _ = slide.frame(touch(0.4, id: 2))
+        XCTAssertEqual(slide.page, 1)
+        _ = slide.frame(touch(0.2, id: 2))
         XCTAssertEqual(slide.page, 2)
     }
 }
