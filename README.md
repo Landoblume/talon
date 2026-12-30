@@ -62,7 +62,7 @@ Any of these can go in any slot (Settings → Top strip). Slide to it and lift t
 | Dark Mode | Switches between light and dark |
 | Keep Awake | The display stays on until you run it again or quit Talon |
 | Lock | Locks the screen |
-| New Claude | A new Claude Code session where you normally work: a new terminal tab in VS Code or Cursor if one is open, otherwise iTerm, Ghostty or Terminal. Pick the app and the starting folder under Settings → Claude Code |
+| New Claude | A new Claude Code session where you normally work: a new terminal tab in VS Code or Cursor if one is open, otherwise iTerm, Ghostty or Terminal. Pick the app and the starting folder under Settings → Claude Code. If your editor window holds several project folders, choose a starting folder so Talon does not have to guess |
 | Interrupt | Presses Esc, which stops Claude Code mid-answer |
 | Switch Mode | Presses ⇧Tab, which cycles Claude Code's mode |
 | Accept | Presses Return |

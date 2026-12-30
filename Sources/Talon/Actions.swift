@@ -182,9 +182,11 @@ enum ClaudeLauncher {
             let script = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
             Shell.appleScript("tell application \"Terminal\"", "activate", "do script \"\(script)\"", "end tell")
         case .vscode, .cursor:
-            // A new terminal tab in the editor's front window, which already sits in its project
-            // folder, so no cd. ⌃⇧` is the editor's own "new terminal" key.
-            typeInto(home, opening: { Keys.press(50, [.maskControl, .maskShift]) }, text: "claude")
+            // A new terminal tab in the editor's front window. ⌃⇧` is the editor's own "new
+            // terminal" key. A window with several project folders first asks which one to start
+            // in; Return takes the first, and the cd then goes to the folder you chose anyway.
+            // With one folder there is no question and the Return is just an empty line.
+            typeInto(home, opening: { Keys.press(50, [.maskControl, .maskShift]) }, text: command, confirmFirst: true)
         case .iterm, .ghostty:
             typeInto(home, opening: { Keys.press(45, [.maskCommand]) }, text: command) // ⌘N
         }
@@ -192,7 +194,8 @@ enum ClaudeLauncher {
 
     /// Brings the app forward, opens a fresh terminal in it with its own shortcut, then types.
     /// The waits give the app time to come forward and the shell time to start.
-    private static func typeInto(_ home: ClaudeHome, opening: @escaping () -> Void, text: String) {
+    private static func typeInto(_ home: ClaudeHome, opening: @escaping () -> Void, text: String,
+                                 confirmFirst: Bool = false) {
         guard let id = home.bundleID,
               let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
             Log.write("new claude session: \(home.rawValue) is not installed")
@@ -201,9 +204,12 @@ enum ClaudeLauncher {
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 opening()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    Keys.type(text)
-                    Keys.press(36) // Return
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                    if confirmFirst { Keys.press(36) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (confirmFirst ? 1.0 : 0.3)) {
+                        Keys.type(text)
+                        Keys.press(36) // Return
+                    }
                 }
             }
         }

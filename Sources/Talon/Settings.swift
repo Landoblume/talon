@@ -169,7 +169,7 @@ struct SettingsView: View {
                         .truncationMode(.head)
                     Button("Choose…") { chooseFolder() }
                 }
-                Text("VS Code and Cursor open a new terminal tab in the window you have open, in that project's folder, so the folder above is for the other apps.")
+                Text("VS Code and Cursor get a new terminal tab in the window you have open. With no folder chosen, the session starts in that window's project folder.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
