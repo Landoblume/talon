@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastTouch: Date?
     private var lastArmed: Date?
     private var sliderStep = -1
+    /// The feature that owns the fingers right now, if any.
+    private var owner: PadFeature?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.write("launch, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")")
@@ -34,10 +36,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.onChange = { [weak self] in self?.applySettings() }
 
         keys.onArmedChange = { [weak self] armed in self?.armedChanged(armed) }
-        keys.shouldHoldPointer = { [weak self] in self?.engine.isTracking ?? false }
+        keys.shouldHoldPointer = { [weak self] in
+            guard let self else { return false }
+            return self.engine.isTracking || self.owner != nil
+        }
+        FeatureRegistry.active.forEach { $0.start() }
         TouchMonitor.handler = { [weak self] points in self?.touched(points) }
         touches.start()
         Log.write("trackpads found: \(touches.deviceCount)")
+        Haptics.open(deviceID: touches.hapticDeviceID)
         startKeys(prompt: true)
 
         DistributedNotificationCenter.default().addObserver(forName: nudgeNotification, object: nil, queue: .main) { _ in
@@ -47,7 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         holdCursor(false)
+        Haptics.close()
         touches.stop()
+        FeatureRegistry.active.forEach { $0.stop() }
     }
 
     // MARK: Setup
@@ -132,14 +141,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lastTouch = Date()
         }
         guard settings.enabled else { return }
-        apply(engine.frame(points))
+        route(points)
         if hud.isVisible { hud.model.fingers = points }
+    }
+
+    /// Decides who gets a touch frame: a feature that has taken the whole pad, then the edge
+    /// zones, then the features in order. See `PadFeature`.
+    private func route(_ points: [TouchPoint]) {
+        let features = FeatureRegistry.active
+        if keys.armed, let exclusive = features.first(where: { $0.isExclusive }) {
+            setOwner(exclusive.touches(points) ? exclusive : nil)
+            return
+        }
+        if let current = owner {
+            if !current.touches(points) { setOwner(nil) }
+            return
+        }
+        apply(engine.frame(points))
+        guard keys.armed, !engine.isTracking else { return }
+        for feature in features where feature.touches(points) {
+            setOwner(feature)
+            break
+        }
+    }
+
+    private func setOwner(_ feature: PadFeature?) {
+        guard feature !== owner else { return }
+        if let feature { Log.write("feature took the pad: \(feature.id)") }
+        owner = feature
+        holdCursor(feature != nil || engine.isTracking)
     }
 
     private func armedChanged(_ armed: Bool) {
         showHUD?.cancel()
         guard settings.enabled else { return }
         apply(engine.setArmed(armed))
+        FeatureRegistry.active.forEach { $0.armedChanged(armed) }
+        if !armed { setOwner(nil) }
         guard armed else {
             hud.hide()
             hud.model.fingers = []
@@ -192,7 +230,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 hud.model.highlight = index
                 if index != nil, settings.haptics { Haptics.tick() }
             case .fire(let index):
-                if strip.indices.contains(index) { ActionCatalog.perform(strip[index]) }
+                if strip.indices.contains(index), !FeatureRegistry.perform(strip[index].id) {
+                    ActionCatalog.perform(strip[index])
+                }
             case .media(let command):
                 hud.model.media = command
                 Keys.media(command)
@@ -204,7 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 case .down: Windows.snap(.center)
                 }
             case .ended, .cancelled:
-                holdCursor(false)
+                holdCursor(owner != nil)
                 hud.model.zone = nil
                 hud.model.highlight = nil
             }

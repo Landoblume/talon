@@ -1,4 +1,5 @@
 import AppKit
+import CMultitouch
 import CoreAudio
 import TalonCore
 
@@ -127,18 +128,44 @@ enum Shell {
     }
 }
 
+/// Taps you feel through the trackpad. Uses the trackpad's own motor directly, which has more
+/// strengths than the public API and works while another app is in front. Felt only while a
+/// finger is on the pad.
 enum Haptics {
-    /// A light click in the trackpad. Felt only while a finger is on it.
-    static func tick() {
-        NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+    enum Tap: Int32 {
+        case weakClick = 1, strongClick = 2, buzz = 3, light = 4, medium = 5, firm = 6, softThud = 15, thud = 16
     }
 
-    /// Three firmer clicks, for "something needs you".
-    static func nudge() {
-        for i in 0..<3 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.12) {
-                NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
-            }
+    private static var actuator: CFTypeRef?
+
+    /// Call once the trackpad is known. Without it, taps fall back to the public API.
+    static func open(deviceID: UInt64?) {
+        guard actuator == nil, let deviceID,
+              let made = MTActuatorCreateFromDeviceID(deviceID)?.takeRetainedValue() else { return }
+        if MTActuatorOpen(made) == 0 { actuator = made }
+        Log.write("haptic motor \(actuator == nil ? "not available, using the public API" : "open")")
+    }
+
+    static func close() {
+        if let actuator { _ = MTActuatorClose(actuator) }
+        actuator = nil
+    }
+
+    static func play(_ tap: Tap) {
+        if let actuator, MTActuatorActuate(actuator, tap.rawValue, 0, 0, 0) == 0 { return }
+        NSHapticFeedbackManager.defaultPerformer.perform(tap == .light ? .levelChange : .generic, performanceTime: .now)
+    }
+
+    /// Several taps in a row, `gap` seconds apart.
+    static func play(_ taps: [Tap], gap: Double = 0.13) {
+        for (i, tap) in taps.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * gap) { play(tap) }
         }
     }
+
+    /// A light click, for each step of a slider or item of a strip.
+    static func tick() { play(.light) }
+
+    /// Three firm taps, for "something needs you".
+    static func nudge() { play([.firm, .firm, .firm]) }
 }

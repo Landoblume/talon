@@ -16,6 +16,14 @@ final class TouchMonitor {
 
     var deviceCount: Int { devices.count }
 
+    /// The id the haptic motor is opened with. Prefers the built-in trackpad.
+    var hapticDeviceID: UInt64? {
+        let device = devices.first(where: { MTDeviceIsBuiltIn($0) }) ?? devices.first
+        guard let device else { return nil }
+        var id: UInt64 = 0
+        return MTDeviceGetDeviceID(device, &id) == 0 ? id : nil
+    }
+
     func start() {
         guard devices.isEmpty, let list = MTDeviceCreateList()?.takeRetainedValue() else { return }
         self.list = list
@@ -46,10 +54,12 @@ private let touchCallback: MTContactCallbackFunction = { device, touches, count,
     if let touches, count > 0 {
         for i in 0..<Int(count) {
             let t = touches[i]
-            guard t.state == 4 || t.state == 5 else { continue }
+            guard t.state == 3 || t.state == 4 else { continue }
             points.append(TouchPoint(id: Int(t.pathIndex),
                                      x: Double(t.normalized.position.x),
-                                     y: Double(t.normalized.position.y)))
+                                     y: Double(t.normalized.position.y),
+                                     pressure: Double(t.pressure),
+                                     size: Double(t.zTotal)))
         }
     }
     let key = Int(bitPattern: device)

@@ -61,7 +61,7 @@ final class Settings: ObservableObject {
         }
     }
 
-    var catalog: [PadAction] { ActionCatalog.builtIn + custom }
+    var catalog: [PadAction] { ActionCatalog.builtIn + FeatureRegistry.actions + custom }
 
     /// The strip for the app in front. Slots whose action no longer exists are skipped.
     func actions(for bundleID: String?) -> [PadAction] {
@@ -89,6 +89,7 @@ struct SettingsView: View {
         TabView {
             general.tabItem { Label("General", systemImage: "gearshape") }
             strip.tabItem { Label("Top strip", systemImage: "rectangle.split.3x1") }
+            features.tabItem { Label("Features", systemImage: "sparkles") }
         }
         .frame(width: 480, height: 540)
     }
@@ -117,6 +118,21 @@ struct SettingsView: View {
                 Text("Left and right snap to half the screen, up fills it, down centres it. While the key is held, the middle of the pad stops moving the pointer.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var features: some View {
+        Form {
+            ForEach(FeatureRegistry.all, id: \.id) { feature in
+                Section {
+                    Toggle(feature.title, isOn: Binding(
+                        get: { FeatureRegistry.isOn(feature) },
+                        set: { FeatureRegistry.setOn(feature, $0); settings.objectWillChange.send() }
+                    ))
+                    Text(feature.blurb).font(.callout).foregroundStyle(.secondary)
+                }
             }
         }
         .formStyle(.grouped)

@@ -3,11 +3,17 @@ public struct TouchPoint: Equatable {
     public let id: Int
     public let x: Double
     public let y: Double
+    /// How hard the finger presses, in the trackpad's own units (roughly grams). 0 if unknown.
+    public let pressure: Double
+    /// How much of the finger touches the glass. A fingertip is about 0.5 to 1.5; a palm is far more.
+    public let size: Double
 
-    public init(id: Int, x: Double, y: Double) {
+    public init(id: Int, x: Double, y: Double, pressure: Double = 0, size: Double = 0) {
         self.id = id
         self.x = x
         self.y = y
+        self.pressure = pressure
+        self.size = size
     }
 }
 
