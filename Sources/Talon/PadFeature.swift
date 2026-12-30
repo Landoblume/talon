@@ -50,7 +50,10 @@ extension PadFeature {
 
 enum FeatureRegistry {
     /// Every feature, in the order they are offered touches. Add new ones here.
-    static let all: [PadFeature] = []
+    static let all: [PadFeature] = [
+        ClipboardFeature(),
+        ScaleFeature(),
+    ]
 
     static func isOn(_ feature: PadFeature) -> Bool {
         UserDefaults.standard.object(forKey: "feature." + feature.id) as? Bool ?? feature.onByDefault
