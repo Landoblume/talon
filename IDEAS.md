@@ -1,7 +1,8 @@
 # Ideas
 
 Built so far: the four edges, the map, per-app strips, haptic ticks, window flicks, the
-Claude Code terminal strip, Shot → Path, and `--nudge`. The rest of this list is not built.
+Claude Code terminal strip, Shot → Path, `--nudge`, Stretch, Autograph, the clipboard rail and
+the scale. The rest of this list is not built.
 
 ## What the trackpad gives an app
 
@@ -21,9 +22,15 @@ Claude Code terminal strip, Shot → Path, and `--nudge`. The rest of this list 
 | Force press on a strip item | A second action per slot (Screenshot: area, press harder: whole screen) |
 | Two-finger edge slides | Right edge with two fingers: mic level. Left with two: keyboard backlight |
 | Corner taps | Four more one-tap actions |
+| Squeeze | Press harder while sliding to go faster: scrub video, scroll a long file |
+| Teleport | Tap a spot on the pad and the pointer jumps to the matching spot across your screens |
+| Phantom numpad | The pad becomes a number pad with a tick as you cross each key |
+| Twist dial | Two fingers turned like a knob step through undo, tabs, or font size |
+| Palm panic | Lay your palm on the pad to mute everything and hide your windows |
+| Lid nod | Tip the screen down and back to switch on Do Not Disturb (the lid has an angle sensor) |
+| Keyboard backlight | Two fingers on the left edge |
 | External monitor brightness | The left edge works on the display the cursor is on (DDC) |
 | More toggles | Mic mute, dark mode, Focus, Night Shift, keep awake |
-| Clipboard scrub | Slide to move through recent copies, lift to paste |
 
 ## With Claude Code
 

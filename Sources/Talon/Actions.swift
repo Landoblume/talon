@@ -36,7 +36,9 @@ enum ActionCatalog {
         PadAction(id: "shotPath", label: "Shot → Path", symbol: "photo.badge.arrow.down"),
     ]
 
-    static let defaultSlots = ["notes", "screenshot", "showDesktop", "playPause", "mute"]
+    static let defaultSlots = ["notes", "screenshot", "clip.history", "ink.sign", "showDesktop", "playPause", "mute"]
+    /// Actions added after the first release. They are appended once to a strip saved before them.
+    static let laterSlots = ["clip.history", "ink.sign"]
     static let terminalSlots = ["claudeStop", "claudeMode", "claudeAccept", "shotPath", "claude"]
     /// Apps that get the terminal strip until you change it.
     static let terminalApps = [

@@ -50,7 +50,14 @@ final class Settings: ObservableObject {
         haptics = defaults.object(forKey: "haptics") as? Bool ?? true
         flicks = defaults.bool(forKey: "flicks")
         if let saved = defaults.dictionary(forKey: "strips") as? [String: [String]] {
-            strips = saved
+            var strips = saved
+            // One time: show the newer actions on a strip that was saved before they existed.
+            if defaults.integer(forKey: "stripsVersion") < 2 {
+                var main = strips[Self.defaultProfile] ?? ActionCatalog.defaultSlots
+                for id in ActionCatalog.laterSlots where !main.contains(id) && main.count < 8 { main.append(id) }
+                strips[Self.defaultProfile] = main
+            }
+            self.strips = strips
             appNames = defaults.dictionary(forKey: "appNames") as? [String: String] ?? [:]
         } else {
             // First run: terminals start with the Claude Code strip.
@@ -59,6 +66,8 @@ final class Settings: ObservableObject {
             strips = first
             appNames = ActionCatalog.terminalApps
         }
+        defaults.set(2, forKey: "stripsVersion")
+        defaults.set(strips, forKey: "strips")
     }
 
     var catalog: [PadAction] { ActionCatalog.builtIn + FeatureRegistry.actions + custom }

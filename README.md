@@ -13,6 +13,18 @@ A map of the trackpad shows on screen while the key is held, with a dot where ea
 Turn it off or move it (bottom centre by default) in Settings. On the top edge, slide down and
 off the strip before lifting to cancel.
 
+## More than the edges
+
+| Do this while holding the key | And this happens |
+|---|---|
+| Put **two fingers** down as opposite corners, then lift | The front window takes exactly that rectangle of the screen, previewed as you move |
+| Pick **Sign** on the strip, write on the pad, let go of the key | Your signature, with thicker lines where you pressed harder, is pasted where you were typing |
+| Pick **Clipboard**, slide down, lift | An earlier copy is pasted. Kept in memory only; password managers are skipped |
+| Pick **Scale**, rest a finger, set something on the pad | Its weight in grams. A party trick: roughly right, not to be trusted |
+
+Each one has a switch under Settings → Features. Scale is not on the strip until you give it a
+slot (Settings → Top strip).
+
 Also in Settings:
 
 - **A strip per app.** Terminal, iTerm and Ghostty start with a Claude Code strip: Interrupt,
@@ -26,14 +38,25 @@ The default key is **right Command**. Change it in Settings (the hand in the men
 Command, either Option, Control, or Fn. Pressing any other key while holding it means a normal
 shortcut, so ⌘C and friends are untouched.
 
-## Run it
+## Install it
 
-You need macOS 14 or later and Xcode (or its command line tools).
+You need a MacBook (or a Magic Trackpad) on macOS 14 or later. About five minutes.
 
-```sh
-scripts/build-app.sh
-open build/Talon.app
-```
+1. Get Apple's developer tools, if you never have: `xcode-select --install`
+2. Get the code and build your own copy:
+   ```sh
+   git clone https://github.com/Landoblume/talon.git
+   cd talon
+   scripts/build-app.sh
+   open build/Talon.app
+   ```
+3. A hand appears in the menu bar and macOS asks for Accessibility. Open System Settings →
+   Privacy & Security → **Accessibility** and switch **Talon** on. Read
+   [what that allows](#what-talon-can-and-cannot-do) first if you like.
+4. Hold right Command for a moment. A map of your trackpad appears. Touch an edge.
+
+To update later: `git pull && scripts/build-app.sh`, then quit Talon from the hand menu and
+open it again.
 
 macOS asks for **Accessibility** the first time: Talon needs it to see the key and to hold the
 cursor still during a gesture. The menu bar item shows "Grant Accessibility access…" until it is
