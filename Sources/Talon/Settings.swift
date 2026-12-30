@@ -52,11 +52,12 @@ final class Settings: ObservableObject {
         if let saved = defaults.dictionary(forKey: "strips") as? [String: [String]] {
             var strips = saved
             // One time: show the newer actions on a strip that was saved before they existed.
-            if defaults.integer(forKey: "stripsVersion") < 2 {
-                var main = strips[Self.defaultProfile] ?? ActionCatalog.defaultSlots
-                for id in ActionCatalog.laterSlots where !main.contains(id) && main.count < 8 { main.append(id) }
-                strips[Self.defaultProfile] = main
+            let saw = defaults.integer(forKey: "stripsVersion")
+            var main = strips[Self.defaultProfile] ?? ActionCatalog.defaultSlots
+            for (version, ids) in ActionCatalog.laterSlots.sorted(by: { $0.key < $1.key }) where version > saw {
+                for id in ids where !main.contains(id) && main.count < 8 { main.append(id) }
             }
+            strips[Self.defaultProfile] = main
             self.strips = strips
             appNames = defaults.dictionary(forKey: "appNames") as? [String: String] ?? [:]
         } else {
@@ -66,7 +67,7 @@ final class Settings: ObservableObject {
             strips = first
             appNames = ActionCatalog.terminalApps
         }
-        defaults.set(2, forKey: "stripsVersion")
+        defaults.set(ActionCatalog.stripsVersion, forKey: "stripsVersion")
         defaults.set(strips, forKey: "strips")
     }
 

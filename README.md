@@ -20,6 +20,7 @@ off the strip before lifting to cancel.
 | Put **two fingers** down as opposite corners, then lift | The front window takes exactly that rectangle of the screen, previewed as you move |
 | Pick **Sign** on the strip, write on the pad, let go of the key | Your signature, with thicker lines where you pressed harder, is pasted where you were typing |
 | Pick **Clipboard**, slide down, lift | An earlier copy is pasted. Kept in memory only; password managers are skipped |
+| Pick **Shortcuts**, slide sideways for more pages | A cheat sheet of macOS shortcuts, opening on the page for the app you are in |
 | Pick **Scale**, rest a finger, set something on the pad | Its weight in grams. A party trick: roughly right, not to be trusted |
 
 Each one has a switch under Settings → Features. Scale is not on the strip until you give it a

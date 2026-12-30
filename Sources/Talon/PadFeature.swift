@@ -55,6 +55,7 @@ enum FeatureRegistry {
         StretchFeature(),
         ClipboardFeature(),
         InkFeature(),
+        ShortcutsFeature(),
         ScaleFeature(),
     ]
 
