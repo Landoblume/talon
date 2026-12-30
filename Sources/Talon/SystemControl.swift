@@ -89,6 +89,21 @@ enum Keys {
         }
     }
 
+    /// Types text into the front app, one character at a time, as if on the keyboard.
+    static func type(_ text: String) {
+        let source = CGEventSource(stateID: .privateState)
+        for character in text {
+            let units = Array(String(character).utf16)
+            for down in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down) else { continue }
+                event.flags = []
+                event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                event.setIntegerValueField(.eventSourceUserData, value: talonEventMarker)
+                event.post(tap: .cghidEventTap)
+            }
+        }
+    }
+
     /// The keyboard's media keys: 16 play/pause, 17 next, 18 previous.
     static func media(_ command: MediaCommand) {
         let key: Int

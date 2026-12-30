@@ -33,6 +33,9 @@ final class Settings: ObservableObject {
     @Published var mapPosition: MapPosition { didSet { save(mapPosition.rawValue, "mapPosition") } }
     @Published var haptics: Bool { didSet { save(haptics, "haptics") } }
     @Published var flicks: Bool { didSet { save(flicks, "flicks") } }
+    @Published var claudeHome: ClaudeHome { didSet { save(claudeHome.rawValue, "claudeHome") } }
+    /// The folder a new session starts in. Empty means your home folder.
+    @Published var claudeFolder: String { didSet { save(claudeFolder, "claudeFolder") } }
     /// Action ids for the top strip, left to right, by app bundle id. "" is the default strip.
     @Published var strips: [String: [String]] { didSet { save(strips, "strips") } }
     /// Display names for the apps in `strips`.
@@ -49,6 +52,8 @@ final class Settings: ObservableObject {
         mapPosition = MapPosition(rawValue: defaults.string(forKey: "mapPosition") ?? "") ?? .bottomCenter
         haptics = defaults.object(forKey: "haptics") as? Bool ?? true
         flicks = defaults.bool(forKey: "flicks")
+        claudeHome = ClaudeHome(rawValue: defaults.string(forKey: "claudeHome") ?? "") ?? .auto
+        claudeFolder = defaults.string(forKey: "claudeFolder") ?? ""
         if let saved = defaults.dictionary(forKey: "strips") as? [String: [String]] {
             var strips = saved
             // One time: show the newer actions on a strip that was saved before they existed.
@@ -100,6 +105,7 @@ struct SettingsView: View {
             general.tabItem { Label("General", systemImage: "gearshape") }
             strip.tabItem { Label("Top strip", systemImage: "rectangle.split.3x1") }
             features.tabItem { Label("Features", systemImage: "sparkles") }
+            claude.tabItem { Label("Claude Code", systemImage: "terminal") }
         }
         .frame(width: 480, height: 540)
     }
@@ -146,6 +152,36 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var claude: some View {
+        Form {
+            Section("The New Claude action") {
+                Picker("Open it in", selection: $settings.claudeHome) {
+                    ForEach(ClaudeHome.allCases) { Text($0.label).tag($0) }
+                }
+                HStack {
+                    Text("Start in")
+                    Spacer()
+                    Text(settings.claudeFolder.isEmpty ? "Home folder" : settings.claudeFolder)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                    Button("Choose…") { chooseFolder() }
+                }
+                Text("VS Code and Cursor open a new terminal tab in the window you have open, in that project's folder, so the folder above is for the other apps.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        if panel.runModal() == .OK, let url = panel.url { settings.claudeFolder = url.path }
     }
 
     private var slots: Binding<[String]> {

@@ -114,7 +114,7 @@ enum ActionCatalog {
         case "lock":
             Keys.press(12, [.maskCommand, .maskControl]) // ⌃⌘Q
         case "claude":
-            Shell.appleScript("tell application \"Terminal\"", "activate", "do script \"claude\"", "end tell")
+            ClaudeLauncher.open()
         case "claudeStop":
             Keys.press(53) // Escape
         case "claudeMode":
@@ -129,6 +129,83 @@ enum ActionCatalog {
             """)
         default:
             break
+        }
+    }
+}
+
+/// Where the New Claude action starts a session.
+enum ClaudeHome: String, CaseIterable, Identifiable {
+    case auto, vscode, cursor, terminal, iterm, ghostty
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .auto: return "Automatic (your editor if it is open)"
+        case .vscode: return "VS Code"
+        case .cursor: return "Cursor"
+        case .terminal: return "Terminal"
+        case .iterm: return "iTerm"
+        case .ghostty: return "Ghostty"
+        }
+    }
+
+    var bundleID: String? {
+        switch self {
+        case .auto: return nil
+        case .vscode: return "com.microsoft.VSCode"
+        case .cursor: return "com.todesktop.230313mzl4w4u92"
+        case .terminal: return "com.apple.Terminal"
+        case .iterm: return "com.googlecode.iterm2"
+        case .ghostty: return "com.mitchellh.ghostty"
+        }
+    }
+}
+
+enum ClaudeLauncher {
+    /// Automatic means: the first of these that is already running, else Terminal.
+    private static let preference: [ClaudeHome] = [.vscode, .cursor, .iterm, .ghostty]
+
+    static func open() {
+        var home = Settings.shared.claudeHome
+        if home == .auto {
+            let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+            home = preference.first { running.contains($0.bundleID ?? "") } ?? .terminal
+        }
+        // Single quotes keep a folder name with spaces in one piece.
+        let folder = Settings.shared.claudeFolder.replacingOccurrences(of: "'", with: "'\\''")
+        let command = folder.isEmpty ? "claude" : "cd '\(folder)' && claude"
+        Log.write("new claude session in \(home.rawValue)")
+
+        switch home {
+        case .terminal, .auto:
+            let script = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            Shell.appleScript("tell application \"Terminal\"", "activate", "do script \"\(script)\"", "end tell")
+        case .vscode, .cursor:
+            // A new terminal tab in the editor's front window, which already sits in its project
+            // folder, so no cd. ⌃⇧` is the editor's own "new terminal" key.
+            typeInto(home, opening: { Keys.press(50, [.maskControl, .maskShift]) }, text: "claude")
+        case .iterm, .ghostty:
+            typeInto(home, opening: { Keys.press(45, [.maskCommand]) }, text: command) // ⌘N
+        }
+    }
+
+    /// Brings the app forward, opens a fresh terminal in it with its own shortcut, then types.
+    /// The waits give the app time to come forward and the shell time to start.
+    private static func typeInto(_ home: ClaudeHome, opening: @escaping () -> Void, text: String) {
+        guard let id = home.bundleID,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+            Log.write("new claude session: \(home.rawValue) is not installed")
+            return
+        }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                opening()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    Keys.type(text)
+                    Keys.press(36) // Return
+                }
+            }
         }
     }
 }
