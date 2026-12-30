@@ -103,6 +103,20 @@ public struct GestureEngine {
         return [t.zone == .left || t.zone == .right ? .ended : .cancelled]
     }
 
+    /// Drops the gesture in progress without firing anything. Used when a second finger lands
+    /// right after the first: that is a two-finger gesture, not an edge slide.
+    public mutating func abandon() -> [Effect] {
+        guard track != nil else { return [] }
+        track = nil
+        return [.cancelled]
+    }
+
+    /// Call for frames the engine is not given, so fingers already on the pad are not later
+    /// mistaken for a fresh touch.
+    public mutating func observe(_ touches: [TouchPoint]) {
+        known = Set(touches.map(\.id))
+    }
+
     public mutating func frame(_ touches: [TouchPoint]) -> [Effect] {
         defer { known = Set(touches.map(\.id)) }
 

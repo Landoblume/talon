@@ -51,6 +51,7 @@ extension PadFeature {
 enum FeatureRegistry {
     /// Every feature, in the order they are offered touches. Add new ones here.
     static let all: [PadFeature] = [
+        StretchFeature(),
         ClipboardFeature(),
         InkFeature(),
         ScaleFeature(),

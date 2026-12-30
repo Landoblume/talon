@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var sliderStep = -1
     /// The feature that owns the fingers right now, if any.
     private var owner: PadFeature?
+    private var gestureBegan: TimeInterval = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.write("launch, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")")
@@ -153,14 +154,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // The feature has its own picture on screen; the edge map would only sit behind it.
             showHUD?.cancel()
             hud.hide()
+            engine.observe(points)
             setOwner(exclusive.touches(points) ? exclusive : nil)
             return
         }
         if let current = owner {
+            engine.observe(points)
             if !current.touches(points) { setOwner(nil) }
             return
         }
-        apply(engine.frame(points))
+        // Two fingers rarely land in the same instant. If a second joins right after an edge
+        // gesture began, it was never an edge slide: drop it and let the features have a look.
+        if engine.isTracking, points.count >= 2, ProcessInfo.processInfo.systemUptime - gestureBegan < 0.3 {
+            apply(engine.abandon())
+            engine.observe(points)
+        } else {
+            apply(engine.frame(points))
+        }
         guard keys.armed, !engine.isTracking else { return }
         for feature in features where feature.touches(points) {
             setOwner(feature)
@@ -212,6 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch effect {
             case .began(let zone):
                 Log.write("gesture began: \(zone.rawValue)")
+                gestureBegan = ProcessInfo.processInfo.systemUptime
                 holdCursor(true)
                 hud.model.zone = zone
                 hud.model.media = nil

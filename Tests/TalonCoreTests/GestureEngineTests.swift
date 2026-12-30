@@ -108,6 +108,17 @@ final class GestureEngineTests: XCTestCase {
         XCTAssertEqual(e.frame([]), [.cancelled]) // a tap is not a flick
     }
 
+    func testAbandonFiresNothingAndObserveRemembersFingers() {
+        var e = armed()
+        _ = e.frame(touch(0.5, 0.95))
+        XCTAssertEqual(e.abandon(), [.cancelled])
+        XCTAssertFalse(e.isTracking)
+
+        // A finger the engine only observed (a feature had it) is not a fresh touch later.
+        e.observe(touch(0.98, 0.5, id: 7))
+        XCTAssertEqual(e.frame(touch(0.98, 0.6, id: 7)), [])
+    }
+
     func testTriggerFlags() {
         let k = TriggerKey.rightCommand
         XCTAssertTrue(k.isHeld(flags: 0x10_0010))
