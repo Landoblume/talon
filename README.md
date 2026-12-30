@@ -10,6 +10,10 @@ Hold a key and the edges of your trackpad become controls. Let go and it is a no
 | Slide along the **top edge**, lift to pick | Notes, Screenshot, Show Desktop, Play/Pause, Mute (you choose) |
 
 A map of the trackpad shows on screen while the key is held, with a dot where each finger is.
+
+> A personal project, shared as is. Talon uses undocumented macOS calls for touch positions,
+> brightness and a few actions, so a macOS update can break parts of it. It is not on the App
+> Store and cannot be. MIT licensed: use it at your own risk.
 Turn it off or move it (bottom center by default) in Settings. On the top edge, slide down and
 off the strip before lifting to cancel.
 
@@ -168,7 +172,7 @@ for a slot. They run in a login shell, so `claude`, `gh` and the rest of your PA
 
 ```json
 [
-  { "id": "standup", "label": "Standup", "symbol": "text.bubble", "command": "open -a Huddle" },
+  { "id": "standup", "label": "Standup", "symbol": "text.bubble", "command": "open -a Slack" },
   { "id": "review", "label": "Review PR", "symbol": "checkmark.seal",
     "command": "osascript -e 'tell application \"Terminal\" to do script \"cd ~/CODE && claude /code-review\"'" }
 ]
