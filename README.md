@@ -1,2 +1,74 @@
-# talon
-Hold a key and the edges of your Mac trackpad become controls: volume, brightness, media, and an action strip.
+# Talon
+
+Hold a key and the edges of your trackpad become controls. Let go and it is a normal trackpad again.
+
+| While holding the key | What it does |
+|---|---|
+| Slide on the **right edge** | Volume |
+| Slide on the **left edge** | Brightness (built-in display) |
+| **Bottom edge**: tap left, middle, right, or swipe | Previous, play/pause, next |
+| Slide along the **top edge**, lift to pick | Notes, Screenshot, Show Desktop, Play/Pause, Mute (you choose) |
+
+A map of the trackpad shows on screen while the key is held. On the top edge, slide down and off
+the strip before lifting to cancel.
+
+The default key is **right Command**. Change it in Settings (the hand in the menu bar) to left
+Command, either Option, Control, or Fn. Pressing any other key while holding it means a normal
+shortcut, so ⌘C and friends are untouched.
+
+## Run it
+
+You need macOS 14 or later and Xcode (or its command line tools).
+
+```sh
+scripts/build-app.sh
+open build/Talon.app
+```
+
+macOS asks for **Accessibility** the first time: Talon needs it to see the key and to hold the
+cursor still during a gesture. The menu bar item shows "Grant Accessibility access…" until it is
+on. The default build is signed for your Mac only, so macOS asks again after a rebuild; set
+`SIGN_IDENTITY` to a certificate name to avoid that.
+
+The Notes and New Claude actions ask once for permission to control Notes and Terminal.
+
+## Your own actions
+
+Put shell commands in `~/.config/talon/actions.json`, press Reload in Settings, then pick them
+for a slot. They run in a login shell, so `claude`, `gh` and the rest of your PATH work.
+
+```json
+[
+  { "id": "standup", "label": "Standup", "symbol": "text.bubble", "command": "open -a Huddle" },
+  { "id": "review", "label": "Review PR", "symbol": "checkmark.seal",
+    "command": "osascript -e 'tell application \"Terminal\" to do script \"cd ~/CODE && claude /code-review\"'" }
+]
+```
+
+`symbol` is an [SF Symbol](https://developer.apple.com/sf-symbols/) name and is optional.
+
+## How it works
+
+| Piece | File | Notes |
+|---|---|---|
+| Zones and gestures | `Sources/TalonCore` | Plain logic, unit tested (`swift test`) |
+| Finger positions | `TouchMonitor.swift` | Apple's private MultitouchSupport framework |
+| Trigger key, pointer hold | `KeyMonitor.swift` | A keyboard and mouse event tap |
+| Volume, brightness, keys | `SystemControl.swift` | CoreAudio, private DisplayServices, posted key events |
+| Top strip actions | `Actions.swift` | Built-ins plus `actions.json` |
+| On-screen map | `HUD.swift` | A panel that never takes focus or clicks |
+
+Two things to know before relying on it:
+
+- **Private frameworks.** macOS has no public way to read finger positions outside your own
+  window, or to set display brightness. Talon uses the same private calls other trackpad tools
+  use. Apple can change them in any macOS update, and the app cannot go on the Mac App Store.
+- **Not sandboxed.** It watches the keyboard and runs your shell commands. Share it with people
+  you trust, as source.
+
+## Known limits
+
+- A finger already resting on the pad when you press the key does not start a gesture. Lift and
+  touch again.
+- External monitor brightness is not supported yet.
+- The key must be a modifier key.
