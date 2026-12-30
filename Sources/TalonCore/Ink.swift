@@ -57,7 +57,7 @@ public struct InkStroke: Equatable {
     }
 
     /// The line to draw. Each recorded point bends a curve that runs between the midpoints of
-    /// its neighbours, so corners come out round like pen ink instead of a chain of straight bits.
+    /// its neighbors, so corners come out round like pen ink instead of a chain of straight bits.
     public func path(samplesPerCurve: Int = 8) -> [InkPoint] {
         guard points.count > 2, let first = points.first, let last = points.last else { return points }
         func mid(_ a: InkPoint, _ b: InkPoint) -> InkPoint {

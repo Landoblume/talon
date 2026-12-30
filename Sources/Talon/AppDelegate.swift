@@ -29,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The feature that owns the fingers right now, if any.
     private var owner: PadFeature?
     private var gestureBegan: TimeInterval = 0
+    private var lastFrame: TimeInterval = 0
+    private var lastRestart: TimeInterval = 0
+    private var armedSince: TimeInterval = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.write("launch, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")")
@@ -43,6 +46,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         FeatureRegistry.active.forEach { $0.start() }
         TouchMonitor.handler = { [weak self] points in self?.touched(points) }
+        keys.onPointerWhileArmed = { [weak self] in self?.healTouchFeed() }
+        // The touch feed stops after sleep and does not resume on its own.
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification,
+                     NSWorkspace.sessionDidBecomeActiveNotification] {
+            workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.restartTouches(why: "wake")
+            }
+        }
         touches.start()
         Log.write("trackpads found: \(touches.deviceCount)")
         Haptics.open(deviceID: touches.hapticDeviceID)
@@ -135,7 +147,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Gestures
 
+    private func restartTouches(why: String) {
+        lastRestart = ProcessInfo.processInfo.systemUptime
+        touches.restart()
+        Haptics.close()
+        Haptics.open(deviceID: touches.hapticDeviceID)
+        Log.write("touch feed restarted (\(why)), trackpads found: \(touches.deviceCount)")
+    }
+
+    /// The key is held and the pointer is moving, yet no touch has arrived for a second: the
+    /// feed has gone quiet, so start it again. With a mouse this fires too, which is harmless.
+    private func healTouchFeed() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - armedSince > 1, now - lastFrame > 1, now - lastRestart > 5 else { return }
+        restartTouches(why: "key held, pointer moving, no touches")
+    }
+
     private func touched(_ points: [TouchPoint]) {
+        lastFrame = ProcessInfo.processInfo.systemUptime
         if !points.isEmpty {
             if touchFrames == 0 { Log.write("first trackpad touch seen") }
             touchFrames += 1
@@ -196,6 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             hud.model.fingers = []
             return
         }
+        armedSince = ProcessInfo.processInfo.systemUptime
         if lastArmed == nil { Log.write("first trigger key hold seen") }
         lastArmed = Date()
         // Each app can have its own strip.

@@ -12,6 +12,8 @@ final class KeyMonitor {
     /// Called on the main thread when the trigger becomes held alone, or stops being so.
     var onArmedChange: ((Bool) -> Void)?
     var shouldHoldPointer: (() -> Bool)?
+    /// Called when the pointer moves while the trigger is held: a finger is probably on the pad.
+    var onPointerWhileArmed: (() -> Void)?
 
     private(set) var armed = false
     /// Set when another key joins the trigger: it is a normal shortcut until the trigger is let go.
@@ -67,6 +69,7 @@ final class KeyMonitor {
             }
             return true
         default:
+            if armed { onPointerWhileArmed?() }
             return !(shouldHoldPointer?() ?? false)
         }
     }

@@ -109,7 +109,7 @@ final class OverlayPanel<Content: View> {
         panel.orderFrontRegardless()
     }
 
-    /// Shows the panel at its own size, centred on the pointer's screen, `above` points up from the bottom.
+    /// Shows the panel at its own size, centered on the pointer's screen, `above` points up from the bottom.
     func showCentered(above: CGFloat = 400) {
         guard let area = Self.screen?.visibleFrame else { return }
         let size = panel.frame.size

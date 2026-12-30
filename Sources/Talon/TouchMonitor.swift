@@ -42,6 +42,14 @@ final class TouchMonitor {
         list = nil
     }
 
+    /// Starts over with a fresh list of trackpads. The feed goes quiet after the Mac or its
+    /// display sleeps, and when a Magic Trackpad connects, and does not come back by itself.
+    func restart() {
+        stop()
+        TouchMonitor.activeDevice = nil
+        start()
+    }
+
     fileprivate static func deliver(device: Int, points: [TouchPoint]) {
         if let active = activeDevice, active != device { return }
         activeDevice = points.isEmpty ? nil : device

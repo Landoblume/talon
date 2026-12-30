@@ -351,7 +351,7 @@ private struct ClaudeRadarView: View {
 
     private func row(_ session: Session) -> some View {
         HStack(spacing: 8) {
-            Circle().fill(colour(session.state)).frame(width: 8, height: 8)
+            Circle().fill(color(session.state)).frame(width: 8, height: 8)
             Text(session.project).font(.system(size: 13, weight: .medium)).lineLimit(1)
             Spacer()
             Text(session.state.words).font(.system(size: 11))
@@ -362,7 +362,7 @@ private struct ClaudeRadarView: View {
         }
     }
 
-    private func colour(_ state: SessionState) -> Color {
+    private func color(_ state: SessionState) -> Color {
         switch state {
         case .needsYou: return .orange
         case .done: return .green

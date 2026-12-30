@@ -10,7 +10,7 @@ Hold a key and the edges of your trackpad become controls. Let go and it is a no
 | Slide along the **top edge**, lift to pick | Notes, Screenshot, Show Desktop, Play/Pause, Mute (you choose) |
 
 A map of the trackpad shows on screen while the key is held, with a dot where each finger is.
-Turn it off or move it (bottom centre by default) in Settings. On the top edge, slide down and
+Turn it off or move it (bottom center by default) in Settings. On the top edge, slide down and
 off the strip before lifting to cancel.
 
 ## More than the edges
@@ -32,7 +32,7 @@ Also in Settings:
   Claude. Add any other app with "Add an app…".
 - **Clicks you can feel** as you slide. On by default.
 - **Window flicks.** Off by default. Hold the key and flick in the middle of the pad: left and
-  right snap to half the screen, up fills it, down centres it.
+  right snap to half the screen, up fills it, down centers it.
 
 The default key is **right Command**. Change it in Settings (the hand in the menu bar) to left
 Command, either Option, Control, or Fn. Pressing any other key while holding it means a normal

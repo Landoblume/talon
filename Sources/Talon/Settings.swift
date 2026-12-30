@@ -10,10 +10,10 @@ enum MapPosition: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .bottomCenter: return "Bottom centre"
+        case .bottomCenter: return "Bottom center"
         case .bottomLeft: return "Bottom left"
         case .bottomRight: return "Bottom right"
-        case .topCenter: return "Top centre"
+        case .topCenter: return "Top center"
         case .center: return "Middle of the screen"
         }
     }
@@ -124,7 +124,7 @@ struct SettingsView: View {
             }
             Section("Windows") {
                 Toggle("Flick in the middle of the pad to move the window", isOn: $settings.flicks)
-                Text("Left and right snap to half the screen, up fills it, down centres it. While the key is held, the middle of the pad stops moving the pointer.")
+                Text("Left and right snap to half the screen, up fills it, down centers it. While the key is held, the middle of the pad stops moving the pointer.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

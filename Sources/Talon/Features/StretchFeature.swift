@@ -72,7 +72,7 @@ private struct StretchView: View {
                 // SwiftUI counts from the top, the grid from the bottom.
                 let area = CGRect(origin: .zero, size: geo.size)
                 let box = rect.frame(in: area)
-                // Too small stays grey, to show that lifting now does nothing.
+                // Too small stays gray, to show that lifting now does nothing.
                 let color = rect.isLargeEnough ? Color.accentColor : Color.white.opacity(0.5)
                 ZStack {
                     RoundedRectangle(cornerRadius: 12).fill(color.opacity(0.14))
