@@ -3,7 +3,10 @@ import ApplicationServices
 import SwiftUI
 import TalonCore
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+/// Posted by `Talon --nudge`, so a script or a Claude Code hook can tap you on the finger.
+let nudgeNotification = Notification.Name("local.talon.nudge")
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = Settings.shared
     private let keys = KeyMonitor()
     private let touches = TouchMonitor()
@@ -11,25 +14,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var engine = GestureEngine()
 
     private var statusItem: NSStatusItem?
+    private var statusLines: [NSMenuItem] = []
     private var permissionItem: NSMenuItem?
     private var settingsWindow: NSWindow?
     private var permissionTimer: Timer?
     private var showHUD: DispatchWorkItem?
     private var cursorHeld = false
+    /// The strip in use for this hold of the key.
+    private var strip: [PadAction] = []
+    private var touchFrames = 0
+    private var lastTouch: Date?
+    private var lastArmed: Date?
+    private var sliderStep = -1
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Log.write("launch, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev")")
         buildMenu()
         applySettings()
         settings.onChange = { [weak self] in self?.applySettings() }
 
         keys.onArmedChange = { [weak self] armed in self?.armedChanged(armed) }
         keys.shouldHoldPointer = { [weak self] in self?.engine.isTracking ?? false }
-        TouchMonitor.handler = { [weak self] points in
-            guard let self, self.settings.enabled else { return }
-            self.apply(self.engine.frame(points))
-        }
+        TouchMonitor.handler = { [weak self] points in self?.touched(points) }
         touches.start()
+        Log.write("trackpads found: \(touches.deviceCount)")
         startKeys(prompt: true)
+
+        DistributedNotificationCenter.default().addObserver(forName: nudgeNotification, object: nil, queue: .main) { _ in
+            Haptics.nudge()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -43,18 +56,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "hand.point.up.left.fill", accessibilityDescription: "Talon")
         let menu = NSMenu()
+        menu.delegate = self
+        // Three lines that say whether each thing Talon depends on is working.
+        for _ in 0..<3 {
+            let line = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+            line.isEnabled = false
+            menu.addItem(line)
+            statusLines.append(line)
+        }
         let permission = NSMenuItem(title: "Grant Accessibility access…", action: #selector(openAccessibility), keyEquivalent: "")
         permission.target = self
         permission.isHidden = true
         menu.addItem(permission)
         permissionItem = permission
+        menu.addItem(.separator())
         let open = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         open.target = self
         menu.addItem(open)
-        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Talon", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         statusItem = item
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        func ago(_ date: Date?) -> String {
+            guard let date else { return "not yet" }
+            let seconds = Int(Date().timeIntervalSince(date))
+            return seconds < 60 ? "\(seconds)s ago" : "\(seconds / 60) min ago"
+        }
+        statusLines[0].title = keys.isRunning ? "✓ Accessibility is on" : "✗ Accessibility is off, so the key is not seen"
+        statusLines[1].title = touches.deviceCount == 0
+            ? "✗ No trackpad found"
+            : "\(lastTouch == nil ? "…" : "✓") Trackpad touch seen: \(ago(lastTouch))"
+        statusLines[2].title = "\(lastArmed == nil ? "…" : "✓") \(settings.trigger.label) seen: \(ago(lastArmed))"
     }
 
     /// The key watcher only works once Accessibility is granted, so keep trying until it is.
@@ -64,11 +98,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             _ = AXIsProcessTrustedWithOptions(options)
         }
         if AXIsProcessTrusted(), keys.start() {
+            Log.write("accessibility on, key watcher started")
             permissionItem?.isHidden = true
             permissionTimer?.invalidate()
             permissionTimer = nil
             return
         }
+        if prompt { Log.write("accessibility off, waiting for it") }
         permissionItem?.isHidden = false
         if permissionTimer == nil {
             permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -80,66 +116,106 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applySettings() {
         keys.trigger = settings.trigger
         engine.layout = ZoneLayout(scale: settings.edgeScale)
-        engine.actionCount = settings.actions.count
-        hud.model.actions = settings.actions
-        if !settings.enabled {
-            keys.reset()
-        }
+        engine.flicksEnabled = settings.flicks
+        hud.model.layout = engine.layout
+        hud.model.flicks = settings.flicks
+        if !settings.enabled { keys.reset() }
+        if !settings.showMap { hud.hide() }
     }
 
     // MARK: Gestures
+
+    private func touched(_ points: [TouchPoint]) {
+        if !points.isEmpty {
+            if touchFrames == 0 { Log.write("first trackpad touch seen") }
+            touchFrames += 1
+            lastTouch = Date()
+        }
+        guard settings.enabled else { return }
+        apply(engine.frame(points))
+        if hud.isVisible { hud.model.fingers = points }
+    }
 
     private func armedChanged(_ armed: Bool) {
         showHUD?.cancel()
         guard settings.enabled else { return }
         apply(engine.setArmed(armed))
-        if armed {
-            hud.model.volume = Audio.volume() ?? 0
-            hud.model.brightness = Brightness.get() ?? 0
-            hud.model.zone = nil
-            hud.model.highlight = nil
-            hud.model.media = nil
-            // A short wait, so a quick ⌘C does not flash the map.
-            let work = DispatchWorkItem { [weak self] in self?.hud.show() }
-            showHUD = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
-        } else {
+        guard armed else {
             hud.hide()
+            hud.model.fingers = []
+            return
         }
+        if lastArmed == nil { Log.write("first trigger key hold seen") }
+        lastArmed = Date()
+        // Each app can have its own strip.
+        strip = settings.actions(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        engine.actionCount = strip.count
+        hud.model.actions = strip
+        hud.model.volume = Audio.volume() ?? 0
+        hud.model.brightness = Brightness.get() ?? 0
+        hud.model.zone = nil
+        hud.model.highlight = nil
+        hud.model.media = nil
+        // A short wait, so a quick ⌘C does not flash the map.
+        let work = DispatchWorkItem { [weak self] in self?.showMap() }
+        showHUD = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+    }
+
+    private func showMap() {
+        if settings.showMap { hud.show(at: settings.mapPosition) }
     }
 
     private func apply(_ effects: [Effect]) {
         for effect in effects {
             switch effect {
             case .began(let zone):
+                Log.write("gesture began: \(zone.rawValue)")
                 holdCursor(true)
                 hud.model.zone = zone
                 hud.model.media = nil
-                hud.show()
+                sliderStep = -1
+                showMap()
             case .slider(.right, let delta):
                 let value = min(1, max(0, hud.model.volume + delta))
                 hud.model.volume = value
                 Audio.setVolume(value)
+                tickSlider(value)
             case .slider(.left, let delta):
                 let value = min(1, max(0, hud.model.brightness + delta))
                 hud.model.brightness = value
                 Brightness.set(value)
+                tickSlider(value)
             case .slider:
                 break
             case .highlight(let index):
                 hud.model.highlight = index
+                if index != nil, settings.haptics { Haptics.tick() }
             case .fire(let index):
-                let actions = settings.actions
-                if actions.indices.contains(index) { ActionCatalog.perform(actions[index]) }
+                if strip.indices.contains(index) { ActionCatalog.perform(strip[index]) }
             case .media(let command):
                 hud.model.media = command
                 Keys.media(command)
+            case .flick(let flick):
+                switch flick {
+                case .left: Windows.snap(.left)
+                case .right: Windows.snap(.right)
+                case .up: Windows.snap(.full)
+                case .down: Windows.snap(.center)
+                }
             case .ended, .cancelled:
                 holdCursor(false)
                 hud.model.zone = nil
                 hud.model.highlight = nil
             }
         }
+    }
+
+    /// One click per sixteenth of the slider, like the volume keys' steps.
+    private func tickSlider(_ value: Double) {
+        let step = Int(value * 16)
+        if step != sliderStep, sliderStep != -1, settings.haptics { Haptics.tick() }
+        sliderStep = step
     }
 
     /// Keeps the cursor still while a finger is working a zone.
@@ -163,7 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.title = "Talon"
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: SettingsView(settings: settings))
-            window.setContentSize(NSSize(width: 440, height: 520))
+            window.setContentSize(NSSize(width: 480, height: 540))
             window.center()
             settingsWindow = window
         }

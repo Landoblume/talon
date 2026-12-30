@@ -90,6 +90,24 @@ final class GestureEngineTests: XCTestCase {
         XCTAssertEqual(swipe.frame([]), [.media(.next), .ended])
     }
 
+    func testCenterFlicksOnlyWhenTurnedOn() {
+        var off = armed()
+        XCTAssertEqual(off.frame(touch(0.5, 0.5)), [])
+
+        var e = armed()
+        e.flicksEnabled = true
+        XCTAssertEqual(e.frame(touch(0.5, 0.5)), [.began(.center)])
+        _ = e.frame(touch(0.2, 0.55))
+        XCTAssertEqual(e.frame([]), [.flick(.left), .ended])
+
+        _ = e.frame(touch(0.5, 0.4, id: 2))
+        _ = e.frame(touch(0.55, 0.8, id: 2))
+        XCTAssertEqual(e.frame([]), [.flick(.up), .ended])
+
+        _ = e.frame(touch(0.5, 0.5, id: 3))
+        XCTAssertEqual(e.frame([]), [.cancelled]) // a tap is not a flick
+    }
+
     func testTriggerFlags() {
         let k = TriggerKey.rightCommand
         XCTAssertTrue(k.isHeld(flags: 0x10_0010))

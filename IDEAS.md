@@ -1,6 +1,7 @@
 # Ideas
 
-Nothing here is built. v0 is the four edges in the README.
+Built so far: the four edges, the map, per-app strips, haptic ticks, window flicks, the
+Claude Code terminal strip, Shot → Path, and `--nudge`. The rest of this list is not built.
 
 ## What the trackpad gives an app
 
@@ -17,34 +18,19 @@ Nothing here is built. v0 is the four edges in the README.
 
 | Idea | What you would get |
 |---|---|
-| Haptic ticks | A click you feel at each volume step and each strip item |
 | Force press on a strip item | A second action per slot (Screenshot: area, press harder: whole screen) |
 | Two-finger edge slides | Right edge with two fingers: mic level. Left with two: keyboard backlight |
 | Corner taps | Four more one-tap actions |
-| Per-app strips | The strip changes with the front app: Terminal, browser, Teams or Zoom (mute mic, camera) |
-| Centre swipes | Hold the key and flick in the middle to snap the window left, right, or full |
 | External monitor brightness | The left edge works on the display the cursor is on (DDC) |
 | More toggles | Mic mute, dark mode, Focus, Night Shift, keep awake |
 | Clipboard scrub | Slide to move through recent copies, lift to paste |
-
-## With Perch
-
-Perch already knows which Claude Code sessions are waiting and can allow or deny a permission
-prompt. Talon could be its hands:
-
-| Idea | What you would get |
-|---|---|
-| Allow or deny by touch | When a session is waiting, the strip becomes Allow, Deny, Open |
-| Session scrub | Slide along the top to move through running sessions, lift to jump to one |
-| Volume and brightness in the notch | Talon drives Perch's existing display, not its own map |
 
 ## With Claude Code
 
 | Idea | What you would get |
 |---|---|
-| Slash commands on the strip | One touch for /wrap, kickoff, spin-off, handoff. Works today through `actions.json` |
-| Terminal strip | With a terminal in front: interrupt, switch mode, accept, new session |
-| Screenshot to prompt | Grab an area and its file path lands in the clipboard, ready to paste to Claude |
 | Push to talk | Hold a corner to dictate into the prompt |
-| Feel it finish | A haptic tap when a session finishes or needs you (a Claude Code hook calls Talon) |
+| Allow or deny by touch | Talon's own Claude Code permission hook: the strip becomes Allow and Deny, the map shows the command |
+| Session scrub | Slide along the top to move through running sessions, lift to jump to one |
+| Slash commands | Ready-made strip actions for /wrap, kickoff, spin-off, handoff |
 | Claude adds actions | Ask Claude Code to "add a Talon action that…" and it edits `actions.json` |

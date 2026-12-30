@@ -9,8 +9,18 @@ Hold a key and the edges of your trackpad become controls. Let go and it is a no
 | **Bottom edge**: tap left, middle, right, or swipe | Previous, play/pause, next |
 | Slide along the **top edge**, lift to pick | Notes, Screenshot, Show Desktop, Play/Pause, Mute (you choose) |
 
-A map of the trackpad shows on screen while the key is held. On the top edge, slide down and off
-the strip before lifting to cancel.
+A map of the trackpad shows on screen while the key is held, with a dot where each finger is.
+Turn it off or move it (bottom centre by default) in Settings. On the top edge, slide down and
+off the strip before lifting to cancel.
+
+Also in Settings:
+
+- **A strip per app.** Terminal, iTerm and Ghostty start with a Claude Code strip: Interrupt,
+  Switch Mode, Accept, Shot → Path (grab an area, its file path lands on the clipboard), New
+  Claude. Add any other app with "Add an app…".
+- **Clicks you can feel** as you slide. On by default.
+- **Window flicks.** Off by default. Hold the key and flick in the middle of the pad: left and
+  right snap to half the screen, up fills it, down centres it.
 
 The default key is **right Command**. Change it in Settings (the hand in the menu bar) to left
 Command, either Option, Control, or Fn. Pressing any other key while holding it means a normal
@@ -27,10 +37,35 @@ open build/Talon.app
 
 macOS asks for **Accessibility** the first time: Talon needs it to see the key and to hold the
 cursor still during a gesture. The menu bar item shows "Grant Accessibility access…" until it is
-on. The default build is signed for your Mac only, so macOS asks again after a rebuild; set
-`SIGN_IDENTITY` to a certificate name to avoid that.
+on. The default build is signed for your Mac only, so macOS asks again after a rebuild. To
+avoid that, sign with a certificate (`security find-identity -v -p codesigning` lists yours):
+
+```sh
+SIGN_IDENTITY="Apple Development: you@example.com (ABCDE12345)" scripts/build-app.sh
+```
 
 The Notes and New Claude actions ask once for permission to control Notes and Terminal.
+
+## If nothing happens
+
+Open the hand menu. The top three lines say what Talon can see:
+
+| Line | If it shows ✗ or "not yet" |
+|---|---|
+| Accessibility is on | Pick "Grant Accessibility access…" and turn Talon on. After a rebuild, remove the old Talon entry there first |
+| Trackpad touch seen | Touch the pad, reopen the menu. Still "not yet" means this macOS changed the private touch calls |
+| Right ⌘ Command seen | Hold the key alone for a moment, reopen the menu |
+
+`~/Library/Logs/Talon.log` has the same facts with times. It never records what you type.
+
+## Tap from a script
+
+```sh
+build/Talon.app/Contents/MacOS/Talon --nudge
+```
+
+The trackpad clicks three times under your finger. Put it at the end of a long command, or in a
+Claude Code `Stop` or `Notification` hook to feel when a session finishes or needs you.
 
 ## Your own actions
 
@@ -57,6 +92,7 @@ for a slot. They run in a login shell, so `claude`, `gh` and the rest of your PA
 | Volume, brightness, keys | `SystemControl.swift` | CoreAudio, private DisplayServices, posted key events |
 | Top strip actions | `Actions.swift` | Built-ins plus `actions.json` |
 | On-screen map | `HUD.swift` | A panel that never takes focus or clicks |
+| Window moves | `Windows.swift` | Accessibility, on the front window |
 
 Two things to know before relying on it:
 

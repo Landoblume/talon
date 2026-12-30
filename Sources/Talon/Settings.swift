@@ -1,17 +1,42 @@
+import AppKit
 import Foundation
 import SwiftUI
 import TalonCore
 
+enum MapPosition: String, CaseIterable, Identifiable {
+    case bottomCenter, bottomLeft, bottomRight, topCenter, center
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .bottomCenter: return "Bottom centre"
+        case .bottomLeft: return "Bottom left"
+        case .bottomRight: return "Bottom right"
+        case .topCenter: return "Top centre"
+        case .center: return "Middle of the screen"
+        }
+    }
+}
+
 final class Settings: ObservableObject {
     static let shared = Settings()
+    /// The strip used by every app that has none of its own.
+    static let defaultProfile = ""
     private let defaults = UserDefaults.standard
 
-    @Published var enabled: Bool { didSet { defaults.set(enabled, forKey: "enabled"); changed() } }
-    @Published var trigger: TriggerKey { didSet { defaults.set(trigger.rawValue, forKey: "trigger"); changed() } }
+    @Published var enabled: Bool { didSet { save(enabled, "enabled") } }
+    @Published var trigger: TriggerKey { didSet { save(trigger.rawValue, "trigger") } }
     /// 0.7...1.6, multiplies the size of every edge zone.
-    @Published var edgeScale: Double { didSet { defaults.set(edgeScale, forKey: "edgeScale"); changed() } }
-    /// Action ids for the top strip, left to right.
-    @Published var slots: [String] { didSet { defaults.set(slots, forKey: "slots"); changed() } }
+    @Published var edgeScale: Double { didSet { save(edgeScale, "edgeScale") } }
+    @Published var showMap: Bool { didSet { save(showMap, "showMap") } }
+    @Published var mapPosition: MapPosition { didSet { save(mapPosition.rawValue, "mapPosition") } }
+    @Published var haptics: Bool { didSet { save(haptics, "haptics") } }
+    @Published var flicks: Bool { didSet { save(flicks, "flicks") } }
+    /// Action ids for the top strip, left to right, by app bundle id. "" is the default strip.
+    @Published var strips: [String: [String]] { didSet { save(strips, "strips") } }
+    /// Display names for the apps in `strips`.
+    @Published var appNames: [String: String] { didSet { save(appNames, "appNames") } }
     @Published private(set) var custom: [PadAction] = ActionCatalog.loadCustom()
 
     var onChange: (() -> Void)?
@@ -20,29 +45,55 @@ final class Settings: ObservableObject {
         enabled = defaults.object(forKey: "enabled") as? Bool ?? true
         trigger = TriggerKey(rawValue: defaults.string(forKey: "trigger") ?? "") ?? .rightCommand
         edgeScale = defaults.object(forKey: "edgeScale") as? Double ?? 1
-        slots = defaults.stringArray(forKey: "slots") ?? ActionCatalog.defaultSlots
+        showMap = defaults.object(forKey: "showMap") as? Bool ?? true
+        mapPosition = MapPosition(rawValue: defaults.string(forKey: "mapPosition") ?? "") ?? .bottomCenter
+        haptics = defaults.object(forKey: "haptics") as? Bool ?? true
+        flicks = defaults.bool(forKey: "flicks")
+        if let saved = defaults.dictionary(forKey: "strips") as? [String: [String]] {
+            strips = saved
+            appNames = defaults.dictionary(forKey: "appNames") as? [String: String] ?? [:]
+        } else {
+            // First run: terminals start with the Claude Code strip.
+            var first = [Self.defaultProfile: ActionCatalog.defaultSlots]
+            for app in ActionCatalog.terminalApps.keys { first[app] = ActionCatalog.terminalSlots }
+            strips = first
+            appNames = ActionCatalog.terminalApps
+        }
     }
 
     var catalog: [PadAction] { ActionCatalog.builtIn + custom }
 
-    /// The strip as shown: slots whose action no longer exists are skipped.
-    var actions: [PadAction] {
+    /// The strip for the app in front. Slots whose action no longer exists are skipped.
+    func actions(for bundleID: String?) -> [PadAction] {
+        let ids = bundleID.flatMap { strips[$0] } ?? strips[Self.defaultProfile] ?? ActionCatalog.defaultSlots
         let byID = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return slots.compactMap { byID[$0] }
+        return ids.compactMap { byID[$0] }
     }
 
     func reloadCustom() {
         custom = ActionCatalog.loadCustom()
-        changed()
+        onChange?()
     }
 
-    private func changed() { onChange?() }
+    private func save(_ value: Any, _ key: String) {
+        defaults.set(value, forKey: key)
+        onChange?()
+    }
 }
 
 struct SettingsView: View {
     @ObservedObject var settings: Settings
+    @State private var profile = Settings.defaultProfile
 
     var body: some View {
+        TabView {
+            general.tabItem { Label("General", systemImage: "gearshape") }
+            strip.tabItem { Label("Top strip", systemImage: "rectangle.split.3x1") }
+        }
+        .frame(width: 480, height: 540)
+    }
+
+    private var general: some View {
         Form {
             Section {
                 Toggle("Talon is on", isOn: $settings.enabled)
@@ -51,17 +102,60 @@ struct SettingsView: View {
                 }
                 Slider(value: $settings.edgeScale, in: 0.7...1.6) { Text("Edge size") }
             }
-            Section("Top strip") {
-                ForEach(settings.slots.indices, id: \.self) { i in
-                    Picker("Slot \(i + 1)", selection: $settings.slots[i]) {
+            Section("Trackpad map") {
+                Toggle("Show a map of the trackpad while the key is held", isOn: $settings.showMap)
+                Picker("Where", selection: $settings.mapPosition) {
+                    ForEach(MapPosition.allCases) { Text($0.label).tag($0) }
+                }
+                .disabled(!settings.showMap)
+            }
+            Section("Feel") {
+                Toggle("Click in the trackpad as you slide", isOn: $settings.haptics)
+            }
+            Section("Windows") {
+                Toggle("Flick in the middle of the pad to move the window", isOn: $settings.flicks)
+                Text("Left and right snap to half the screen, up fills it, down centres it. While the key is held, the middle of the pad stops moving the pointer.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var slots: Binding<[String]> {
+        Binding(get: { settings.strips[profile] ?? [] }, set: { settings.strips[profile] = $0 })
+    }
+
+    private var strip: some View {
+        Form {
+            Section {
+                Picker("Strip for", selection: $profile) {
+                    Text("Every other app").tag(Settings.defaultProfile)
+                    ForEach(settings.strips.keys.filter { !$0.isEmpty }.sorted(), id: \.self) {
+                        Text(settings.appNames[$0] ?? $0).tag($0)
+                    }
+                }
+                HStack {
+                    Button("Add an app…") { addApp() }
+                    Button("Remove this app's strip") {
+                        let gone = profile
+                        profile = Settings.defaultProfile
+                        settings.strips[gone] = nil
+                    }
+                    .disabled(profile.isEmpty)
+                }
+            }
+            Section("Slots, left to right") {
+                ForEach(slots.wrappedValue.indices, id: \.self) { i in
+                    Picker("Slot \(i + 1)", selection: slots[i]) {
                         ForEach(settings.catalog) { Label($0.label, systemImage: $0.symbol).tag($0.id) }
                     }
                 }
                 HStack {
-                    Button("Add slot") { settings.slots.append(ActionCatalog.builtIn[0].id) }
-                        .disabled(settings.slots.count >= 8)
-                    Button("Remove last") { settings.slots.removeLast() }
-                        .disabled(settings.slots.count <= 2)
+                    Button("Add slot") { slots.wrappedValue.append(ActionCatalog.builtIn[0].id) }
+                        .disabled(slots.wrappedValue.count >= 8)
+                    Button("Remove last") { slots.wrappedValue.removeLast() }
+                        .disabled(slots.wrappedValue.count <= 2)
                 }
             }
             Section("Your own actions") {
@@ -72,6 +166,17 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 520)
+    }
+
+    private func addApp() {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.application]
+        guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
+        if settings.strips[id] == nil {
+            settings.strips[id] = settings.strips[Settings.defaultProfile] ?? ActionCatalog.defaultSlots
+        }
+        settings.appNames[id] = url.deletingPathExtension().lastPathComponent
+        profile = id
     }
 }

@@ -18,14 +18,32 @@ enum ActionCatalog {
         PadAction(id: "showDesktop", label: "Show Desktop", symbol: "macwindow"),
         PadAction(id: "playPause", label: "Play/Pause", symbol: "playpause.fill"),
         PadAction(id: "mute", label: "Mute", symbol: "speaker.slash.fill"),
+        PadAction(id: "micMute", label: "Mic Mute", symbol: "mic.slash.fill"),
         PadAction(id: "missionControl", label: "Mission Control", symbol: "rectangle.3.group"),
         PadAction(id: "desktopLeft", label: "Desktop ←", symbol: "arrow.left.to.line"),
         PadAction(id: "desktopRight", label: "Desktop →", symbol: "arrow.right.to.line"),
+        PadAction(id: "snapLeft", label: "Window Left", symbol: "rectangle.lefthalf.filled"),
+        PadAction(id: "snapRight", label: "Window Right", symbol: "rectangle.righthalf.filled"),
+        PadAction(id: "snapFull", label: "Window Full", symbol: "rectangle.fill"),
+        PadAction(id: "darkMode", label: "Dark Mode", symbol: "circle.lefthalf.filled"),
+        PadAction(id: "keepAwake", label: "Keep Awake", symbol: "cup.and.saucer.fill"),
         PadAction(id: "lock", label: "Lock", symbol: "lock.fill"),
+        // For a terminal running Claude Code.
         PadAction(id: "claude", label: "New Claude", symbol: "terminal"),
+        PadAction(id: "claudeStop", label: "Interrupt", symbol: "stop.circle"),
+        PadAction(id: "claudeMode", label: "Switch Mode", symbol: "arrow.triangle.2.circlepath"),
+        PadAction(id: "claudeAccept", label: "Accept", symbol: "return"),
+        PadAction(id: "shotPath", label: "Shot → Path", symbol: "photo.badge.arrow.down"),
     ]
 
     static let defaultSlots = ["notes", "screenshot", "showDesktop", "playPause", "mute"]
+    static let terminalSlots = ["claudeStop", "claudeMode", "claudeAccept", "shotPath", "claude"]
+    /// Apps that get the terminal strip until you change it.
+    static let terminalApps = [
+        "com.apple.Terminal": "Terminal",
+        "com.googlecode.iterm2": "iTerm",
+        "com.mitchellh.ghostty": "Ghostty",
+    ]
 
     /// Your own actions: a JSON list of {"id", "label", "symbol", "command"}.
     static let customFile = FileManager.default.homeDirectoryForCurrentUser
@@ -46,7 +64,10 @@ enum ActionCatalog {
         }
     }
 
+    private static var awake: Process?
+
     static func perform(_ action: PadAction) {
+        Log.write("action \(action.id)")
         if let command = action.command {
             Shell.command(command)
             return
@@ -63,15 +84,45 @@ enum ActionCatalog {
         case "playPause":
             Keys.media(.playPause)
         case "mute":
-            Audio.toggleMute()
+            Audio.toggleMute(input: false)
+        case "micMute":
+            Audio.toggleMute(input: true)
         case "desktopLeft":
             Keys.press(123, [.maskControl]) // ⌃←
         case "desktopRight":
             Keys.press(124, [.maskControl]) // ⌃→
+        case "snapLeft":
+            Windows.snap(.left)
+        case "snapRight":
+            Windows.snap(.right)
+        case "snapFull":
+            Windows.snap(.full)
+        case "darkMode":
+            Shell.appleScript("tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode")
+        case "keepAwake":
+            // On: the display stays awake until you pick this again or quit Talon.
+            if let running = awake {
+                running.terminate()
+                awake = nil
+            } else {
+                awake = Shell.run("/usr/bin/caffeinate", ["-d", "-w", "\(ProcessInfo.processInfo.processIdentifier)"])
+            }
         case "lock":
             Keys.press(12, [.maskCommand, .maskControl]) // ⌃⌘Q
         case "claude":
             Shell.appleScript("tell application \"Terminal\"", "activate", "do script \"claude\"", "end tell")
+        case "claudeStop":
+            Keys.press(53) // Escape
+        case "claudeMode":
+            Keys.press(48, [.maskShift]) // ⇧Tab
+        case "claudeAccept":
+            Keys.press(36) // Return
+        case "shotPath":
+            // Pick an area; the saved file's path lands on the clipboard, ready to paste into a prompt.
+            Shell.command("""
+            mkdir -p ~/Pictures/Talon && f=~/Pictures/Talon/shot-$(date +%Y%m%d-%H%M%S).png \
+            && screencapture -i "$f" && [ -f "$f" ] && printf %s "$f" | pbcopy
+            """)
         default:
             break
         }

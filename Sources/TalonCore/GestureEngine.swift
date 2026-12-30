@@ -13,6 +13,12 @@ public struct TouchPoint: Equatable {
 
 public enum Zone: String, Equatable {
     case top, left, right, bottom
+    /// The middle of the pad. Only used when window flicks are turned on.
+    case center
+}
+
+public enum Flick: Equatable {
+    case left, right, up, down
 }
 
 public enum MediaCommand: Equatable {
@@ -27,6 +33,7 @@ public enum Effect: Equatable {
     case highlight(Int?)
     case fire(Int)
     case media(MediaCommand)
+    case flick(Flick)
     case ended
     case cancelled
 }
@@ -61,12 +68,15 @@ public struct GestureEngine {
     public var actionCount = 5
     /// 1.25 means sliding 80% of the trackpad's height covers the full range.
     public var sliderGain = 1.25
+    /// When on, a finger landing in the middle starts a flick gesture.
+    public var flicksEnabled = false
     public private(set) var armed = false
 
     private struct Track {
         var id: Int
         var zone: Zone
         var startX: Double
+        var startY: Double
         var lastX: Double
         var lastY: Double
         var highlight: Int?
@@ -106,7 +116,7 @@ public struct GestureEngine {
                     t.highlight = h
                     out.append(.highlight(h))
                 }
-            case .bottom:
+            case .bottom, .center:
                 break
             }
             t.lastX = p.x
@@ -116,8 +126,8 @@ public struct GestureEngine {
         }
 
         guard armed, touches.count == 1, let p = touches.first, !known.contains(p.id),
-              let zone = layout.zone(x: p.x, y: p.y) else { return [] }
-        var t = Track(id: p.id, zone: zone, startX: p.x, lastX: p.x, lastY: p.y, highlight: nil)
+              let zone = layout.zone(x: p.x, y: p.y) ?? (flicksEnabled ? .center : nil) else { return [] }
+        var t = Track(id: p.id, zone: zone, startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, highlight: nil)
         var out: [Effect] = [.began(zone)]
         if zone == .top {
             t.highlight = index(x: p.x, y: p.y)
@@ -155,6 +165,12 @@ public struct GestureEngine {
                 command = .playPause
             }
             return [.media(command), .ended]
+        case .center:
+            let dx = t.lastX - t.startX
+            let dy = t.lastY - t.startY
+            if abs(dx) > abs(dy), abs(dx) > 0.2 { return [.flick(dx > 0 ? .right : .left), .ended] }
+            if abs(dy) > 0.2 { return [.flick(dy > 0 ? .up : .down), .ended] }
+            return [.cancelled]
         }
     }
 }
